@@ -79,10 +79,10 @@
     },
     {
       "customType": "regex",
-      "description": "vale ai-tells style package",
+      "description": "vale style packages pinned to GitHub releases",
       "managerFilePatterns": ["/^\\.mise/vale/\\.vale\\.ini$/"],
       "matchStrings": [
-        "https://github\\.com/(?<depName>tbhb/vale-ai-tells)/releases/download/v(?<currentValue>[^/]+)/ai-tells\\.zip"
+        "https://github\\.com/(?<depName>[^/]+/[^/]+)/releases/download/v(?<currentValue>[^/]+)/[^/,\\s]+\\.zip"
       ],
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"

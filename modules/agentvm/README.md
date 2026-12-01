@@ -53,9 +53,11 @@ which only the host writes.
 
 - The copy, the caches, and the `--persist` paths belong to one repository.
   Another repository's VM never gets them.
+
 - The shares, the ports, the size, and the proxy's profiles come from the
   session that started the VM. A later session's profiles join the proxy's,
   which restarts on its port. Earlier sessions keep their profiles.
+
 - The proxy reaches only the hosts in
   [`agentvm.json`](.config/nono/profiles/agentvm.json). A machine adds hosts in
   `~/.config/nono/profiles/agentvm-local.json`, which stays out of the repo. A
@@ -76,8 +78,10 @@ which only the host writes.
 
 - Callers add credentials by stacking more profiles with `--extends`. The
   proxy's log, `run/proxy.log`, shows what it refused.
+
 - `--mount PATH:ro` shares a host path read-only. Without `:ro` the guest writes
   the host path directly, past the review.
+
 - `--publish PORT` serves the guest's port on the host's loopback, through a
   socket that `container` relays.
 
