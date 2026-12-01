@@ -2,13 +2,13 @@
   "private": true,
   "description": "Type-checks the pi extensions against the pi release the agent launcher installs",
   "overrides": {
-    "undici": "8.12.2"
+    "undici": "8.13.1"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.1.0",
-    "@earendil-works/pi-coding-agent": "1.5.0",
-    "@earendil-works/pi-tui": "1.1.0",
-    "@types/node": "26.6.6",
+    "@earendil-works/pi-ai": "1.6.0",
+    "@earendil-works/pi-coding-agent": "1.6.0",
+    "@earendil-works/pi-tui": "1.6.0",
+    "@types/node": "26.6.7",
     "typescript": "7.0.2"
   }
 }
