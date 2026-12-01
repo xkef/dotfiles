@@ -84,6 +84,7 @@ Use `gh` for all GitHub operations. Never use `curl` against the GitHub API.
      ```
 
    - Add `--draft` if the user asked for a draft.
+
    - Add `--web` only if the user wants the browser.
 
 8. **Confirm.** Print the resulting PR URL.
