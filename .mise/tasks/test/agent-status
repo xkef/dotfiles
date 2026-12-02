@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#MISE description="Check that the Claude Code status hook names the tmux window at session start"
+#MISE hide=true
+set -eu
+. .mise/lib.sh
+hook=$PWD/modules/agents/.claude/hooks/claude-agent-status
+
+# jj runs in this scratch directory, so it sits outside the checkout. See
+# scratch in .mise/lib.sh.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/test-agent-status.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+printf '[user]\nname = "Test"\nemail = "test@example.com"\n' >"$tmp/jj.toml"
+export JJ_CONFIG="$tmp/jj.toml"
+jj git init --quiet "$tmp/repo"
+jj -R "$tmp/repo" workspace add --quiet --name feat "$tmp/feat"
+mkdir -p "$tmp/plain" "$tmp/home/.local/libexec/agents"
+state=$tmp/home/.local/libexec/agents/agent-state
+ln -s "$PWD/modules/agents/.local/libexec/agents/agent-state" "$state"
+
+export HOME=$tmp/home XDG_STATE_HOME=$tmp/state WEZTERM_PANE=7
+unset TMUX_PANE
+
+# Feeds a SessionStart event with source $1 and cwd $2 to the hook.
+start() {
+  jq -n --arg source "$1" --arg cwd "$2" \
+    '{hook_event_name: "SessionStart", source: $source, cwd: $cwd}' | "$hook"
+}
+
+name() {
+  "$state" list | awk -F '\t' '$1 == "wezterm-7" { print $8 }'
+}
+
+start startup "$tmp/repo"
+[ "$(name)" = repo ] || fail "default workspace: $(name)"
+
+start startup "$tmp/feat"
+[ "$(name)" = feat ] || fail "secondary workspace: $(name)"
+
+start startup "$tmp/plain"
+[ "$(name)" = plain ] || fail "no jj repo: $(name)"
+
+# Compaction continues the session, so a name the agent chose stays.
+"$state" name topic
+start compact "$tmp/repo"
+[ "$(name)" = topic ] || fail "compact replaced the name: $(name)"
+echo "agent-status ok"

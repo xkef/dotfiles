@@ -11,8 +11,9 @@
 AGENT_STATE="$HOME/.local/libexec/agents/agent-state"
 
 INPUT=$(cat)
-IFS=$'\t' read -r EVENT TOOL CWD < <(
-  echo "$INPUT" | jq -r '[.hook_event_name, (.tool_name // "-"), (.cwd // "-")] | @tsv'
+IFS=$'\t' read -r EVENT TOOL CWD SOURCE < <(
+  echo "$INPUT" |
+    jq -r '[.hook_event_name, (.tool_name // "-"), (.cwd // "-"), (.source // "-")] | @tsv'
 )
 
 if [ "$EVENT" = SessionEnd ]; then
@@ -32,6 +33,15 @@ UserPromptSubmit | PreToolUse) STATE=busy ;;
 Notification) STATE=waiting ;;
 *) exit 0 ;;
 esac
+
+# Agents skipped the AGENTS.md step that names the window tab, so the hook
+# names it after the jj workspace directory, or after the cwd outside jj.
+# The directory of the default workspace is the repository's. Compaction
+# continues the session, so it keeps a name the agent chose since.
+if [ "$EVENT" = SessionStart ] && [ "$SOURCE" != compact ]; then
+  ROOT=$(cd "$CWD" && jj --ignore-working-copy workspace root 2>/dev/null) || ROOT=$CWD
+  "$AGENT_STATE" name "${ROOT##*/}"
+fi
 
 # Exit 0 whatever happens. Exit 2 from a PreToolUse hook blocks the tool.
 "$AGENT_STATE" set claude "$STATE" "$TOOL" "$CWD"
