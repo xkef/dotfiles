@@ -30,8 +30,8 @@ files, never placeholders. Order the page as:
 
 1. Summary: what it does and why it exists, in three to five bullets.
 2. The diagrams, each with a short paragraph on what to notice.
-3. Key code: the few files and functions that make up the core of the design,
-   with short excerpts and `file:line` references.
+3. Key code: the files and functions that make up the core of the design, with
+   short excerpts and `file:line` references.
 4. Decisions and tradeoffs the code makes.
 5. Open questions or risks, only when the reading found some.
 
