@@ -38,9 +38,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
-      # The nono test skips without nono, so macOS installs it.
+      # The nono tests skip without nono, so macOS installs it. GNU parallel
+      # runs the tests in parallel.
       - name: Install fish
-        run: if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y fish; else brew install fish nono; fi
+        run: if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y fish parallel; else brew install fish nono parallel; fi
       # The dots test runs jj in a scratch repo outside this checkout, where
       # the mise shim finds a jj version only in the global config.
       - name: Install jj

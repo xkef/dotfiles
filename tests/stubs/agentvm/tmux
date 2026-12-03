@@ -1,0 +1,3 @@
+#!/bin/sh
+# Logs its arguments to $ARGV_LOG.
+echo "tmux $*" >>"$ARGV_LOG"

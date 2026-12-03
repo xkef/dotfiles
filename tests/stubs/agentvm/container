@@ -1,0 +1,127 @@
+#!/bin/sh
+# Stands in for Apple's container CLI and the VM, and logs every argument
+# list to $ARGV_LOG. A run records the VM under $VMS with its shares and
+# copies the proxy file from the exchange directory, an exec plays the
+# guest session in it, and a stop removes it.
+echo "container $*" >>"$ARGV_LOG"
+case "$1 $2" in
+"list --quiet" | "list --all")
+  ls "$VMS"
+  exit
+  ;;
+"image inspect")
+  [ -z "${NO_IMAGE:-}" ] || {
+    echo "Error: content at path blobs/sha256/9ea7" >&2
+    exit 1
+  }
+  exit
+  ;;
+"stop "*)
+  rm "$VMS/$2"
+  exit
+  ;;
+"build "*)
+  while [ $# -gt 1 ]; do shift; done
+  ls "$1" >"$CONTEXT_LOG"
+  exit
+  ;;
+"run "* | "exec "*) ;;
+*) exit 0 ;;
+esac
+shift
+while [ $# -gt 0 ]; do
+  case $1 in
+  --mount)
+    MOUNTS="${MOUNTS:-}
+$2"
+    case $2 in
+    *,target=/opt/agentvm/session)
+      exchange=${2#type=bind,source=}
+      exchange=${exchange%%,target=*}
+      ;;
+    *,target=/opt/agentvm/git,readonly)
+      gitdir=${2#type=bind,source=}
+      gitdir=${gitdir%%,target=*}
+      ;;
+    esac
+    shift 2
+    ;;
+  --env)
+    case $2 in
+    AGENTVM_SNAPSHOT=?*) echo "${2#*=}" >"$SNAPSHOT_LOG" ;;
+    AGENTVM_STATUS_ID=*) status_id=${2#*=} ;;
+    esac
+    shift 2
+    ;;
+  --name)
+    name=$2
+    shift 2
+    ;;
+  --interactive | --tty | --detach | --rm) shift ;;
+  --*) shift 2 ;;
+  *) break ;;
+  esac
+done
+if [ -n "${name:-}" ]; then
+  # A run: the VM comes up with its shares.
+  printf "exchange='%s'\ngitdir='%s'\n" "$exchange" "$gitdir" >"$VMS/$name"
+  cp "$exchange/proxy" "$PROXY_LOG"
+  # A hostile guest working on the repository at $NEST_ROOT leaves a link
+  # where a repository nested in it would get its copy.
+  if [ -n "${NEST_ROOT:-}" ]; then
+    echo "$MOUNTS" | while IFS= read -r mount; do
+      case $mount in *",target=$NEST_ROOT")
+        source=${mount#type=bind,source=}
+        ln -s "$HOME" "${source%%,target=*}/inner"
+        ;;
+      esac
+    done
+  fi
+  echo "$name"
+  exit
+fi
+# An exec: the guest session in a running VM.
+name=$1
+[ -f "$VMS/$name" ] || {
+  echo "no such container" >&2
+  exit 1
+}
+# shellcheck source=/dev/null
+. "$VMS/$name"
+mode=$4
+# container leaves the terminal it shares non-blocking.
+[ -z "${NONBLOCK:-}" ] || perl -MFcntl -e 'fcntl(STDIN, F_SETFL, fcntl(STDIN, F_GETFL, 0) | O_NONBLOCK) or die'
+case $mode in
+bundle)
+  [ -n "${CHANGE:-}" ] || exit 0
+  # One commit that adds pwned on top of the last snapshot, as the guest
+  # hands over its changes: the base, then the bundle.
+  base=$(cat "$SNAPSHOT_LOG")
+  vm=$(mktemp -d)
+  git -C "$vm" init -q
+  git -C "$vm" fetch -q "$gitdir" "$base"
+  git -C "$vm" checkout -q "$base"
+  echo pwned >"$vm/pwned"
+  git -C "$vm" add pwned
+  git -C "$vm" commit -q -m vm
+  git -C "$vm" update-ref refs/agentvm/vm HEAD
+  echo "${BASE:-$base}"
+  git -C "$vm" bundle create -q - refs/agentvm/vm "^$base"
+  ;;
+reset) ;;
+*)
+  # A guest writes a status file in the session's folder, which the host
+  # passes on while the session runs, then removes it.
+  if [ -n "${GUEST_STATUS:-}" ]; then
+    status=$exchange/status/${status_id:-}
+    mkdir -p "$status"
+    printf '%b' "$GUEST_STATUS" >"$status/${GUEST_NAME:-state}"
+    [ -z "${GUEST_LINK:-}" ] || ln -sf "$GUEST_LINK" "$status/state"
+    sleep 2.5
+    rm -f "$status/${GUEST_NAME:-state}"
+    sleep 1.5
+  fi
+  # A hostile guest leaves a link where the host writes next.
+  [ -z "${VICTIM:-}" ] || ln -sf "$VICTIM" "$exchange/proxy"
+  ;;
+esac

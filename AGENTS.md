@@ -43,4 +43,8 @@ overrides it, or prefix the command with `env -u GITHUB_TOKEN`.
 
 Run `mise run ci` before every commit, and fix what it reports. CI runs the same
 task. A commit that skips it breaks main. `mise tasks --hidden` lists the
-individual checks, such as `mise run test:private`, for a faster loop.
+individual checks, such as `mise run lint:sh`, for a faster loop.
+
+The bats files in `tests/` hold the tests. `mise run test tests/private.bats`
+runs one file, and `bats tests/private.bats --filter <regex>` runs the tests
+whose names match.

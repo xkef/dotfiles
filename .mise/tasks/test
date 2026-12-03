@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Run the bats tests in tests/, or the files given. Needs fish, jq, and jj."
+set -eu
+
+# bats runs tests in parallel only through GNU parallel, which cuts the
+# suite from about 90 s to 20 s.
+jobs=()
+if command -v parallel >/dev/null; then
+  jobs=(--jobs "$(getconf _NPROCESSORS_ONLN)")
+fi
+bats ${jobs[@]+"${jobs[@]}"} "${@:-tests}"

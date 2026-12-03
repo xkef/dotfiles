@@ -1,0 +1,3 @@
+#!/bin/sh
+# Logs its arguments, in brackets, to $STATUS_LOG.
+printf '[%s]\n' "$*" >>"$STATUS_LOG"

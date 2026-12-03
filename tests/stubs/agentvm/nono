@@ -1,0 +1,27 @@
+#!/bin/sh
+# Stands in for the nono proxy. Logs its arguments to $ARGV_LOG, keeps
+# the proxy password in $STUB_STATE/pass, and serves until killed.
+echo "nono $*" >>"$ARGV_LOG"
+printf '%s' "$NONO_PROXY_PASS" >"$STUB_STATE/pass"
+[ -z "${NONO_FAILS:-}" ] || exit 1
+port=4242 named=
+while [ $# -gt 0 ]; do
+  [ "$1" != --port ] || [ "$2" = 0 ] || { port=$2 named=1; }
+  shift
+done
+# The port stays bound until the proxy has exited, a moment after the
+# signal. A proxy on port 0 gets another port while 4242 is taken.
+bound="$STUB_STATE/bound-$port"
+if [ -e "$bound" ]; then
+  [ -z "$named" ] || {
+    echo "address already in use"
+    exit 1
+  }
+  bound=/dev/null
+fi
+[ "$bound" = /dev/null ] || : >"$bound"
+# The trap ends the sleep too, which would otherwise keep bats waiting.
+trap 'kill $! 2>/dev/null; [ "$bound" = /dev/null ] || { sleep 0.1; rm -f "$bound"; }; exit 0' TERM
+echo "  nono proxy listening on 127.0.0.1:$port"
+sleep 60 &
+wait

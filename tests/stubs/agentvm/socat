@@ -1,0 +1,12 @@
+#!/bin/sh
+# Logs its arguments to $ARGV_LOG, creates the socket it would listen
+# on, and serves until killed.
+echo "socat $*" >>"$ARGV_LOG"
+[ -z "${SOCAT_FAILS:-}" ] || exit 1
+case $1 in
+UNIX-LISTEN:*)
+  socket=${1#UNIX-LISTEN:}
+  : >"${socket%%,*}"
+  ;;
+esac
+exec sleep 60
