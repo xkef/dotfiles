@@ -39,8 +39,8 @@ pattern includes:
 - The `AGENTS.md` heading that covers it, or the words `not covered`. A covered
   pattern that still recurs means weak wording or a harness instruction that
   overrides it.
-- A proposed edit of a few lines, or the words `project-specific` when the edit
-  belongs in one repository's `AGENTS.md`.
+- A short proposed edit, or the words `project-specific` when the edit belongs
+  in one repository's `AGENTS.md`.
 
 Drop task notifications, retries after API errors, and one-off feature requests.
 
