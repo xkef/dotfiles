@@ -35,10 +35,10 @@ code first. The explainer covers the system, not only the diff.
   time-sorted: `/tmp/YYYY-MM-DD-explanation-<slug>.html`.
 - Write with the clarity and flow of Martin Kleppmann: engaging, classic style,
   with transitions between sections.
-- Diagrams: pick a few diagram families and reuse them across the explanation.
-  Useful families: a simplified version of the UI for UI changes, and a system
-  diagram of data flow between components with example data. Never ASCII
-  diagrams. Use plain HTML and CSS designs, and HTML lists for lists.
+- Diagrams: pick two or three diagram families and reuse them across the
+  explanation. Useful families: a simplified version of the UI for UI changes,
+  and a system diagram of data flow between components with example data. Never
+  ASCII diagrams. Use plain HTML and CSS designs, and HTML lists for lists.
 - Code blocks: use `<pre>` tags. Any custom styled div **must** have
   `white-space: pre-wrap`, or the browser collapses newlines. Before saving,
   scan each code block in the HTML source and confirm its CSS includes
