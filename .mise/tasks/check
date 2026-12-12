@@ -12,9 +12,10 @@ selections=(
   'core agents'
   'core desktop'
   'core wezterm'
+  'core zellij'
   'core helix'
   'core desktop agents'
-  'core desktop agents wezterm rex helix zed kickstart'
+  'core desktop agents wezterm zellij rex helix zed kickstart'
 )
 for selection in "${selections[@]}"; do
   run=$(mktemp -d "$tmp/run.XXXXXX")

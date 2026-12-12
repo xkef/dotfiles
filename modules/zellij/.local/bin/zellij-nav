@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# zellij-nav: the zellij leader h/j/k/l and H/J/K/L, which move and resize
+# across zellij panes and Neovim splits as the tmux ones do.
+#
+#   zellij-nav move left|down|up|right
+#   zellij-nav resize left|down|up|right
+#
+# A Run binding starts it in the background with the pane it came from in
+# ZELLIJ_ORIGIN_PANE_ID. When that pane runs Neovim, the key goes on to
+# it: Ctrl-hjkl, which smart-splits.nvim moves with, or Alt-Shift-hjkl,
+# which it resizes with. At its last split smart-splits calls zellij
+# itself. Any other pane moves or resizes in zellij. tmux reads a mark
+# that Neovim sets, but zellij has no pane options, so the check asks
+# zellij for the program in the pane.
+set -euo pipefail
+
+usage() {
+  echo "usage: zellij-nav move|resize left|down|up|right" >&2
+  exit 2
+}
+
+[ $# -eq 2 ] || usage
+action=$1 direction=$2
+case $action in
+move | resize) ;;
+*) usage ;;
+esac
+case $direction in
+left) letter=h ;;
+down) letter=j ;;
+up) letter=k ;;
+right) letter=l ;;
+*) usage ;;
+esac
+
+# list-clients prints one row per client: its id, its focused pane, and
+# the command in that pane, such as "nvim README.md", or N/A at a shell
+# prompt. The pane the binding came from has the focus.
+pane=${ZELLIJ_ORIGIN_PANE_ID:-}
+command=
+if [ -n "$pane" ]; then
+  command=$(zellij action list-clients | awk -v pane="$pane" '$2 == pane { print $3; exit }')
+fi
+
+if [ "${command##*/}" = nvim ]; then
+  case $action in
+  move) zellij action send-keys --pane-id "$pane" "Ctrl $letter" ;;
+  resize) zellij action send-keys --pane-id "$pane" "Alt Shift $letter" ;;
+  esac
+  exit
+fi
+
+case $action in
+move) zellij action move-focus "$direction" ;;
+# An increase toward a window edge moves the far border instead, so a
+# pane at the right edge shrinks on resize right.
+resize) zellij action resize increase "$direction" ;;
+esac

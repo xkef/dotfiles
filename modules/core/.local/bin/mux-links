@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Link picker for tmux. Collects the links in a pane's last HISTORY_LINES
-# lines, newest first, and opens the picked ones. It reads OSC 8 links
-# too, such as delta's file links behind line numbers.
+# Link picker for tmux and zellij. Collects the links in a pane's last
+# HISTORY_LINES lines, newest first, and opens the picked ones. In tmux it
+# reads OSC 8 links too, such as delta's file links behind line numbers.
+# zellij drops them from its screen dump, so there it finds only the
+# links written out as text.
 #
-#   tmux-links [PANE-ID]  pick from the pane's links
-#   tmux-links --clicked  open the link in the @clicked-link option
-#   tmux-links --preview URI  print the picker preview for one link
+#   mux-links [PANE-ID]  pick from the pane's links
+#   mux-links --clicked  open the link in tmux's @clicked-link option
+#   mux-links --preview URI  print the picker preview for one link
 #
-# Without a pane id it reads the active pane, the one under the popup.
+# Without a pane id it reads the pane the picker opened over: tmux's
+# active pane, under the popup, or zellij's ZELLIJ_ORIGIN_PANE_ID.
 #
 # A file link opens in nvim, at the line when it ends in :LINE as delta's
 # do. Other links go to the system opener.
@@ -78,14 +81,28 @@ case "${1:-}" in
   ;;
 esac
 
-pane=${1:-$(tmux display -p '#{pane_id}')}
+# Prints the pane's last HISTORY_LINES lines, with tmux's escape
+# sequences, wrapped lines joined.
+capture() {
+  if [ -n "${ZELLIJ:-}" ]; then
+    zellij action dump-screen --pane-id "$1" --full | tail -n "$HISTORY_LINES"
+  else
+    tmux capture-pane -p -e -J -S "-$HISTORY_LINES" -t "$1"
+  fi
+}
+
+if [ -n "${ZELLIJ:-}" ]; then
+  pane=${1:-${ZELLIJ_ORIGIN_PANE_ID:?mux-links: no pane id}}
+else
+  pane=${1:-$(tmux display -p '#{pane_id}')}
+fi
 
 # Trims trailing punctuation that ends a sentence rather than the URL, and
 # a closing parenthesis without a match in the URL, so "(see
 # https://x.org/a_(b))." yields https://x.org/a_(b). Drops a link with a
 # single quote, which the tv preview command would run as shell code. Then
 # reverses the lines and drops repeats.
-links=$(tmux capture-pane -p -e -J -S "-$HISTORY_LINES" -t "$pane" |
+links=$(capture "$pane" |
   { rg -o --no-line-number -r '$1$2' "$LINK_PATTERN" || true; } |
   awk '{
     sub(/[.,;:!?]+$/, "")

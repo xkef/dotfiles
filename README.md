@@ -31,6 +31,7 @@ A new machine gets the modules that fit it. Every selection needs `core`.
 | `agents`    | Claude Code and pi in a [nono](https://nono.sh) sandbox               |
 | `agentvm`   | A sandbox VM for agents with no network device, on macOS              |
 | `wezterm`   | WezTerm, on the tmux keys                                             |
+| `zellij`    | zellij, on the tmux keys, as a trial in place of tmux                 |
 | `rex`       | Keys for the Rex beta app, on the tmux keys                           |
 | `helix`     | Helix with its format tools and language servers                      |
 | `zed`       | Zed                                                                   |
@@ -39,9 +40,25 @@ A new machine gets the modules that fit it. Every selection needs `core`.
 
 ## Keys
 
-Neovim uses `Space` as leader, and WezTerm and tmux use `Ctrl-Space`. `leader ?`
-lists the bindings. `dots theme` switches the colors of every themed tool at
-once.
+Neovim uses `Space` as leader, and WezTerm, tmux, and zellij use `Ctrl-Space`.
+`leader ?` lists the bindings. `dots theme` switches the colors of every themed
+tool at once.
+
+## zellij
+
+The `zellij` module runs zellij on the tmux keys. `set -U DOTS_MUX zellij` makes
+Ghostty start zellij instead of tmux, and `set -eU DOTS_MUX` switches back.
+`zellij terminal` opens zellij in its own window, without Ghostty.
+
+zellij lacks some of the tmux setup:
+
+- Scroll mode selects text only with the mouse. Its `v` opens the pane's history
+  in Neovim for a keyboard selection.
+- The link picker finds only links written out as text, since zellij drops
+  terminal hyperlinks from a screen dump.
+- zellij doesn't show CPU and memory use or the clock.
+- The agent picker and the agent VM keys work only in tmux and WezTerm.
+  `leader a` jumps to the next pane that needs attention instead.
 
 ## Agent sandbox
 

@@ -51,8 +51,9 @@ if [ "$(uname)" != Darwin ]; then
 fi
 
 # The package install skips the desktop module under CI, and the
-# wezterm module installs WezTerm.
+# wezterm and zellij modules install WezTerm and zellij.
 NVIM_APPNAME=lazyvim nvim --headless '+Lazy! restore' +qa
 mise trust
 mise run lint:nvim
 mise run lint:wezterm
+mise run lint:zellij

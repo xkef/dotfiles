@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-#MISE description="Check that tmux and WezTerm bind the same leader keys"
+#MISE description="Check that tmux, WezTerm, and zellij bind the same leader keys"
 #MISE hide=true
 set -eu
 
-# WezTerm is an extra with the same leader keys as tmux. Both annotate
-# each binding with an "@key <mux>[-<group>] :: <key> :: <action>"
-# comment, and this task compares the keys across every package. A key one side lacks fails,
-# unless it names a feature only that side has.
+# WezTerm and zellij are extras with the same leader keys as tmux. Each
+# annotates its bindings with an "@key <mux>[-<group>] :: <key> :: <action>"
+# comment, and this task compares the keys of each extra with tmux's across
+# every package. A key one side lacks fails, unless it names a feature only
+# that side has.
 #
 # tmux only:
 #   @ M            floating panes, which WezTerm lacks
@@ -52,6 +53,41 @@ PageUp
 = / #'
 readonly WEZTERM_ONLY='leader twice'
 
+# tmux, not zellij:
+#   r              zellij reloads its config on save
+#   q m            labeled panes, which zellij lacks
+#   W P            join-pane; zellij breaks a pane only to a new or
+#                  neighboring tab
+#   S              the session manager (f) creates sessions
+#   v A            the agent VM, whose package has no zellij binding yet
+#   Option-click   the zellij terminal opens a link on a click
+#   the rest       tmux defaults, listed for the reference
+# zellij, not tmux:
+#   Ctrl-f         shows or hides the floating panes, which tmux always
+#                  shows
+readonly TMUX_NOT_ZELLIJ='r
+q
+m
+W
+P
+S
+v
+A
+Option-click
+~
+Ctrl-o / Alt-o
+Alt-1 to Alt-7
+Ctrl/Alt-Arrows
+'"'"'
+.
+Alt-n / Alt-p
+BTab
+Ctrl-z
+PageUp
+]
+= / #'
+readonly ZELLIJ_ONLY='Ctrl-f'
+
 # Prints the keys of one multiplexer's @key lines, one per line.
 keys() {
   local mux=$1
@@ -70,10 +106,13 @@ missing() {
 
 tmux_keys=$(keys tmux modules/*/.config/tmux/conf.d/*.conf)
 wezterm_keys=$(keys wezterm modules/*/.config/wezterm/*.lua)
+zellij_keys=$(keys zellij modules/*/.config/zellij/*.kdl)
 
 report=$(
   missing "$tmux_keys" "$wezterm_keys" "$TMUX_ONLY" | sed "s/.*/tmux binds leader &, WezTerm doesn't/"
   missing "$wezterm_keys" "$tmux_keys" "$WEZTERM_ONLY" | sed "s/.*/WezTerm binds leader &, tmux doesn't/"
+  missing "$tmux_keys" "$zellij_keys" "$TMUX_NOT_ZELLIJ" | sed "s/.*/tmux binds leader &, zellij doesn't/"
+  missing "$zellij_keys" "$tmux_keys" "$ZELLIJ_ONLY" | sed "s/.*/zellij binds leader &, tmux doesn't/"
 )
 if [ -n "$report" ]; then
   echo "$report" >&2

@@ -1,6 +1,16 @@
 status is-interactive; or return
 test "$TERM_PROGRAM" = ghostty; or return
 set -q TMUX; and return
+set -q ZELLIJ; and return
+
+# `set -U DOTS_MUX zellij` trades tmux for zellij, which the zellij
+# package installs. Every window attaches the session named main as a
+# client of its own, which shows its own tab, and a closed window
+# detaches. `set -eU DOTS_MUX` returns to tmux.
+if test "$DOTS_MUX" = zellij; and command -q zellij
+    exec zellij attach --create main
+end
+
 command -q tmux; or return
 
 # Ghostty runs tmux as its multiplexer. The first window attaches the

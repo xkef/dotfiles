@@ -1,9 +1,9 @@
 # Ghostty locks keyboard input when its own pty turns echo off for a
-# password prompt. tmux keeps that pty raw, so under tmux this wrapper
-# asks Ghostty for secure input around the sudo prompt. The action is
+# password prompt. tmux and zellij keep that pty raw, so under either this
+# wrapper asks Ghostty for secure input around the sudo prompt. The action is
 # a global toggle, and fish skips the rest of a function on Ctrl-C, so
 # a fish_postexec handler turns it off however the prompt ends.
-if not set -q TMUX; or not set -q GHOSTTY_RESOURCES_DIR; or not command -q osascript
+if not set -q TMUX; and not set -q ZELLIJ; or not set -q GHOSTTY_RESOURCES_DIR; or not command -q osascript
     return
 end
 

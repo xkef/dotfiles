@@ -1,0 +1,354 @@
+// zellij on the tmux keys of ~/.config/tmux/conf.d/keys.conf. Ctrl-Space
+// enters the tmux mode below, and each binding there returns to normal
+// mode, as a tmux prefix binding does. zellij reloads this file on save.
+//
+// The config targets zellij 0.46: `zellij terminal`, ZELLIJ_ORIGIN_PANE_ID
+// in Run bindings, and the prompt marks from OSC 133. An unknown action or
+// key fails the whole file, which `mise run lint:zellij` checks. zellij
+// skips an option it doesn't know.
+// See https://zellij.dev/documentation/configuration
+
+default_shell "fish"
+
+// One bar at the bottom with the session, the mode, and the tabs, where
+// tmux keeps its status line.
+default_layout "compact"
+
+// themes/dots.kdl, which ~/.config/theme/hooks.d/zellij writes from the
+// `dots theme` palette. Without it zellij keeps its default theme.
+theme "dots"
+
+// tmux's history-limit.
+scroll_buffer_size 50000
+
+// Answers a program's OSC 52 read, such as a Neovim paste, with the
+// system clipboard, as tmux's get-clipboard does. Any program in a pane
+// can then read the clipboard, a remote one over SSH too.
+dangerously_enable_paste_buffer_read true
+
+show_startup_tips false
+show_release_notes false
+show_setup_screen false
+
+// The window of `zellij terminal`, set as ~/.config/ghostty/config sets
+// Ghostty. The palette comes from the theme hook. The keys copy, paste,
+// zoom, and go fullscreen on Ghostty's chords, which leave Ctrl-- and
+// Ctrl-= to the programs in the panes.
+terminal {
+  font "JetBrainsMono Nerd Font"
+  font_size 14
+  line_height 1.2
+  padding_left 12
+  padding_right 12
+  padding_balance true
+  cursor_style "bar"
+  cursor_blink false
+  hide_pointer_while_typing true
+  minimum_contrast 1.1
+  copy_keys "Ctrl Shift c"
+  paste_keys "Ctrl Shift v"
+  fullscreen_keys "Ctrl Shift f"
+  zoom_in_keys "Ctrl Shift +" "Ctrl Shift ="
+  zoom_out_keys "Ctrl Shift -"
+  zoom_reset_keys "Ctrl Shift 0"
+}
+
+// clear-defaults drops the preset, whose Ctrl bindings in normal mode
+// would take Ctrl-g, Ctrl-p, Ctrl-t, and others from the shell and
+// Neovim. Every key here follows Ctrl-Space unless noted. tmux's
+// repeatable keys enter a mode that stays until Escape: H/J/K/L the
+// resize mode, M the move mode.
+keybinds clear-defaults=true {
+  normal {
+    bind "Ctrl Space" { SwitchToMode "tmux"; }
+  }
+
+  tmux {
+    bind "Esc" "Ctrl c" { SwitchToMode "normal"; }
+
+    // @key zellij-windows :: Ctrl-Space :: Last tab (double-tap)
+    bind "Ctrl Space" { ToggleTab; SwitchToMode "normal"; }
+
+    // @key zellij :: ? :: This reference
+    bind "?" {
+      Run "dots-ref" {
+        floating true
+        close_on_exit true
+        width "70%"
+        height "85%"
+        x "15%"
+        y "7%"
+        name "Key reference"
+      }
+      SwitchToMode "normal"
+    }
+
+    // ── Pane navigation across zellij and Neovim ────────
+    // zellij-nav hands the key to Neovim when the pane runs it, where
+    // smart-splits.nvim moves across splits and calls zellij at the edge,
+    // and moves the zellij focus otherwise. It runs in the background with
+    // the pane in ZELLIJ_ORIGIN_PANE_ID.
+    // @key zellij-panes :: h/j/k/l :: Navigate panes (and Neovim splits)
+    bind "h" { Run "zellij-nav" "move" "left" { background true; }; SwitchToMode "normal"; }
+    bind "j" { Run "zellij-nav" "move" "down" { background true; }; SwitchToMode "normal"; }
+    bind "k" { Run "zellij-nav" "move" "up" { background true; }; SwitchToMode "normal"; }
+    bind "l" { Run "zellij-nav" "move" "right" { background true; }; SwitchToMode "normal"; }
+    // @key zellij-panes :: Arrows :: Select pane
+    bind "Left" { MoveFocus "left"; SwitchToMode "normal"; }
+    bind "Down" { MoveFocus "down"; SwitchToMode "normal"; }
+    bind "Up" { MoveFocus "up"; SwitchToMode "normal"; }
+    bind "Right" { MoveFocus "right"; SwitchToMode "normal"; }
+
+    // @key zellij-panes :: H/J/K/L :: Resize pane (and Neovim splits), stays until Escape
+    // An increase toward a window edge moves the far border instead, so
+    // H moves the border left as tmux's resize-pane -L does.
+    bind "H" { Run "zellij-nav" "resize" "left" { background true; }; SwitchToMode "resize"; }
+    bind "J" { Run "zellij-nav" "resize" "down" { background true; }; SwitchToMode "resize"; }
+    bind "K" { Run "zellij-nav" "resize" "up" { background true; }; SwitchToMode "resize"; }
+    bind "L" { Run "zellij-nav" "resize" "right" { background true; }; SwitchToMode "resize"; }
+
+    // ── Panes ───────────────────────────────────────────
+    // zellij opens a pane in the directory of the focused one.
+    // @key zellij-panes :: | / - :: Split right / down
+    bind "|" { NewPane "right"; SwitchToMode "normal"; }
+    bind "-" { NewPane "down"; SwitchToMode "normal"; }
+    // @key zellij-panes :: z :: Toggle pane zoom
+    bind "z" { ToggleFocusFullscreen; SwitchToMode "normal"; }
+    // @key zellij-panes :: x :: Close pane
+    bind "x" { CloseFocus; SwitchToMode "normal"; }
+    // @key zellij-panes :: ; :: Last pane
+    bind ";" { FocusLastPane; SwitchToMode "normal"; }
+    // @key zellij-panes :: { / } :: Swap the pane with the previous / next
+    bind "{" { MovePaneBackwards; SwitchToMode "normal"; }
+    bind "}" { MovePane; SwitchToMode "normal"; }
+    // @key zellij-panes :: Space :: Next layout
+    bind "Space" { NextSwapLayout; SwitchToMode "normal"; }
+    // @key zellij-panes :: ! :: Break the pane into a new tab
+    bind "!" { BreakPane; SwitchToMode "normal"; }
+
+    // ── Floating panes ──────────────────────────────────
+    // The mouse moves a floating pane by its frame, and a Ctrl-drag draws
+    // a new one. Floating panes show and hide together.
+    // @key zellij-float :: * :: Floating shell
+    bind "*" {
+      Run "fish" {
+        floating true
+        close_on_exit true
+        width "80%"
+        height "80%"
+        x "10%"
+        y "10%"
+      }
+      SwitchToMode "normal"
+    }
+    // @key zellij-float :: @ :: Float or tile the pane
+    bind "@" { TogglePaneEmbedOrFloating; SwitchToMode "normal"; }
+    // @key zellij-float :: M :: Move the pane (hjkl), stays until Escape
+    bind "M" { SwitchToMode "move"; }
+    // @key zellij-float :: Ctrl-f :: Show or hide the floating panes
+    bind "Ctrl f" { ToggleFloatingPanes; SwitchToMode "normal"; }
+
+    // ── Tabs ────────────────────────────────────────────
+    // @key zellij-windows :: c :: New tab
+    bind "c" { NewTab; SwitchToMode "normal"; }
+    // @key zellij-windows :: n / p :: Next / previous tab
+    bind "n" { GoToNextTab; SwitchToMode "normal"; }
+    bind "p" { GoToPreviousTab; SwitchToMode "normal"; }
+    // @key zellij-windows :: Tab :: Last tab
+    bind "Tab" { ToggleTab; SwitchToMode "normal"; }
+    // @key zellij-windows :: < / > :: Move tab left / right
+    bind "<" { MoveTab "left"; SwitchToMode "normal"; }
+    bind ">" { MoveTab "right"; SwitchToMode "normal"; }
+    // @key zellij-windows :: 1 to 9 :: Select tab
+    bind "1" { GoToTab 1; SwitchToMode "normal"; }
+    bind "2" { GoToTab 2; SwitchToMode "normal"; }
+    bind "3" { GoToTab 3; SwitchToMode "normal"; }
+    bind "4" { GoToTab 4; SwitchToMode "normal"; }
+    bind "5" { GoToTab 5; SwitchToMode "normal"; }
+    bind "6" { GoToTab 6; SwitchToMode "normal"; }
+    bind "7" { GoToTab 7; SwitchToMode "normal"; }
+    bind "8" { GoToTab 8; SwitchToMode "normal"; }
+    bind "9" { GoToTab 9; SwitchToMode "normal"; }
+    // @key zellij-windows :: , :: Rename tab
+    bind "," { SwitchToMode "renametab"; TabNameInput 0; }
+    // @key zellij-windows :: & :: Close tab
+    bind "&" { CloseTab; SwitchToMode "normal"; }
+
+    // ── Sessions ────────────────────────────────────────
+    // The session manager lists every session with its tabs and panes,
+    // fuzzy as you type. It also creates sessions and brings back the
+    // ones zellij saved before a restart.
+    // @key zellij-windows :: w :: Switch tab, all sessions
+    // @key zellij-sessions :: s :: Browse sessions
+    // @key zellij-sessions :: f :: Session picker (session manager)
+    bind "w" "s" "f" {
+      LaunchOrFocusPlugin "session-manager" {
+        floating true
+        move_to_focused_tab true
+      }
+      SwitchToMode "normal"
+    }
+    // @key zellij-sessions :: F :: Last session
+    bind "F" { ToggleSession; SwitchToMode "normal"; }
+    // @key zellij-sessions :: ( / ) :: Previous / next session
+    bind "(" { GoToPreviousSession; SwitchToMode "normal"; }
+    bind ")" { GoToNextSession; SwitchToMode "normal"; }
+    // @key zellij-sessions :: $ :: Rename session
+    bind "$" { SwitchToMode "renamesession"; SessionNameInput 0; }
+    // @key zellij-sessions :: D :: Detach
+    bind "D" { Detach; }
+    // @key zellij-sessions :: a :: Next pane that needs attention, any session
+    bind "a" { GoToNextAttention; SwitchToMode "normal"; }
+
+    // ── Tools ───────────────────────────────────────────
+    // Each tool opens in a floating pane in the focused pane's directory,
+    // where tmux opens some in a modal pane, which zellij lacks. The pane
+    // closes when the program exits, on failure too.
+    // @key zellij-tools :: e :: File manager (yazi)
+    bind "e" {
+      Run "yazi" { floating true; close_on_exit true; width "80%"; height "80%"; x "10%"; y "10%"; name "yazi"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-tools :: G :: jj UI (jjui)
+    bind "G" {
+      Run "jjui" { floating true; close_on_exit true; width "80%"; height "80%"; x "10%"; y "10%"; name "jjui"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-tools :: g :: Lazygit
+    bind "g" {
+      Run "lazygit" { floating true; close_on_exit true; width "90%"; height "90%"; x "5%"; y "5%"; name "lazygit"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-tools :: R :: Search and replace (scooter)
+    bind "R" {
+      Run "scooter" { floating true; close_on_exit true; width "90%"; height "90%"; x "5%"; y "5%"; name "scooter"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-tools :: d :: Lazydocker
+    bind "d" {
+      Run "lazydocker" { floating true; close_on_exit true; width "90%"; height "90%"; x "5%"; y "5%"; name "lazydocker"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-tools :: T :: Process viewer (htop)
+    bind "T" {
+      Run "htop" { floating true; close_on_exit true; width "80%"; height "60%"; x "10%"; y "2%"; name "htop"; }
+      SwitchToMode "normal"
+    }
+
+    // ── Scrollback ──────────────────────────────────────
+    // @key zellij-scroll :: Enter :: Enter scroll mode
+    bind "Enter" { SwitchToMode "scroll"; }
+    // @key zellij-scroll :: / :: Search (enters scroll mode)
+    bind "/" { SwitchToMode "entersearch"; SearchInput 0; }
+    // @key zellij-scroll :: o / i :: Jump to previous / next prompt
+    bind "o" { ScrollToPreviousPrompt; SwitchToMode "scroll"; }
+    bind "i" { ScrollToNextPrompt; SwitchToMode "scroll"; }
+    // @key zellij-scroll :: Ctrl-l :: Clear scrollback
+    bind "Ctrl l" { Clear; SwitchToMode "normal"; }
+
+    // ── Links and hints ─────────────────────────────────
+    // zellij drops OSC 8 links from a screen dump, so mux-links finds
+    // only the links written out as text.
+    // @key zellij-scroll :: u :: Open a link from scrollback (tv)
+    bind "u" {
+      Run "fish" "-c" "mux-links" { floating true; close_on_exit true; width "90%"; height "90%"; x "5%"; y "5%"; name "links"; }
+      SwitchToMode "normal"
+    }
+    // @key zellij-scroll :: t :: Copy a path, hash, URL, or number from the screen (tv)
+    bind "t" {
+      Run "fish" "-c" "mux-hints" { floating true; close_on_exit true; width "90%"; height "90%"; x "5%"; y "5%"; name "hints"; }
+      SwitchToMode "normal"
+    }
+  }
+
+  // H/J/K/L keep resizing until Escape, as tmux repeats them.
+  resize {
+    bind "Esc" "Enter" "Ctrl c" "Ctrl Space" { SwitchToMode "normal"; }
+    bind "H" { Run "zellij-nav" "resize" "left" { background true; }; }
+    bind "J" { Run "zellij-nav" "resize" "down" { background true; }; }
+    bind "K" { Run "zellij-nav" "resize" "up" { background true; }; }
+    bind "L" { Run "zellij-nav" "resize" "right" { background true; }; }
+  }
+
+  // hjkl nudge the pane, as tmux's move table does.
+  move {
+    bind "Esc" "Enter" "Ctrl c" "Ctrl Space" { SwitchToMode "normal"; }
+    bind "h" { MovePane "left"; }
+    bind "j" { MovePane "down"; }
+    bind "k" { MovePane "up"; }
+    bind "l" { MovePane "right"; }
+  }
+
+  // ── Scroll mode ───────────────────────────────────────
+  // zellij's copy mode reads the scrollback but selects only with the
+  // mouse. v opens the scrollback in Neovim for a keyboard selection.
+  scroll {
+    // @key scrollmode :: j / k :: Scroll down / up
+    bind "j" "Down" { ScrollDown; }
+    bind "k" "Up" { ScrollUp; }
+    // @key scrollmode :: Ctrl-d / Ctrl-u :: Half page down / up
+    bind "Ctrl d" "d" { HalfPageScrollDown; }
+    bind "Ctrl u" "u" { HalfPageScrollUp; }
+    // @key scrollmode :: Ctrl-f / Ctrl-b :: Page down / up
+    bind "Ctrl f" "PageDown" { PageScrollDown; }
+    bind "Ctrl b" "PageUp" { PageScrollUp; }
+    // @key scrollmode :: g / G :: Top / bottom
+    bind "g" { ScrollToTop; }
+    bind "G" { ScrollToBottom; }
+    // @key scrollmode :: o / i :: Previous / next prompt
+    bind "o" { ScrollToPreviousPrompt; }
+    bind "i" { ScrollToNextPrompt; }
+    // @key scrollmode :: V :: Select the command at the cursor and its output
+    bind "V" { SelectCommandAtScrollPosition; }
+    // @key scrollmode :: y :: Copy the selection
+    bind "y" { Copy; }
+    // @key scrollmode :: Y :: Copy the last command's output
+    bind "Y" { CopyLastCommandOutput; ScrollToBottom; SwitchToMode "normal"; }
+    // @key scrollmode :: / :: Search
+    bind "/" { SwitchToMode "entersearch"; SearchInput 0; }
+    // @key scrollmode :: v :: Edit the scrollback in Neovim
+    bind "v" { EditScrollback; SwitchToMode "normal"; }
+    // @key scrollmode :: Escape / q :: Leave scroll mode
+    bind "Esc" "q" "Ctrl c" { ScrollToBottom; SwitchToMode "normal"; }
+  }
+
+  entersearch {
+    bind "Esc" "Ctrl c" { SwitchToMode "scroll"; }
+    bind "Enter" { SwitchToMode "search"; }
+  }
+
+  search {
+    // @key scrollmode :: n / N :: Next match down / up (after a search)
+    bind "n" { Search "down"; }
+    bind "N" { Search "up"; }
+    bind "j" "Down" { ScrollDown; }
+    bind "k" "Up" { ScrollUp; }
+    bind "Ctrl d" { HalfPageScrollDown; }
+    bind "Ctrl u" { HalfPageScrollUp; }
+    // @key scrollmode :: c / w :: Toggle case sensitivity / wrap (after a search)
+    bind "c" { SearchToggleOption "CaseSensitivity"; }
+    bind "w" { SearchToggleOption "Wrap"; }
+    bind "/" { SwitchToMode "entersearch"; SearchInput 0; }
+    bind "Esc" "q" "Ctrl c" { ScrollToBottom; SwitchToMode "normal"; }
+  }
+
+  renametab {
+    bind "Esc" { UndoRenameTab; SwitchToMode "normal"; }
+    bind "Enter" "Ctrl c" { SwitchToMode "normal"; }
+  }
+
+  renamepane {
+    bind "Esc" { UndoRenamePane; SwitchToMode "normal"; }
+    bind "Enter" "Ctrl c" { SwitchToMode "normal"; }
+  }
+
+  renamesession {
+    bind "Esc" { UndoRenameSession; SwitchToMode "normal"; }
+    bind "Enter" "Ctrl c" { SwitchToMode "normal"; }
+  }
+
+  // Ctrl-Space reaches the tmux mode from the modes above too.
+  shared_except "normal" "tmux" "resize" "move" "locked" {
+    bind "Ctrl Space" { SwitchToMode "tmux"; }
+  }
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Check the zellij config with zellij setup --check. Needs zellij."
+#MISE hide=true
+set -eu
+. .mise/lib.sh
+
+if ! command -v zellij >/dev/null; then
+  echo "lint:zellij: skipped, needs zellij" >&2
+  exit 0
+fi
+
+# The check parses the config, its actions, and its key chords, and exits
+# 1 on an error. It ignores an option zellij doesn't know.
+scratch lint-zellij
+mkdir -p "$tmp/.config/zellij"
+cp modules/zellij/.config/zellij/config.kdl "$tmp/.config/zellij"
+if ! out=$(HOME=$tmp XDG_CONFIG_HOME=$tmp/.config zellij setup --check 2>&1); then
+  echo "$out" >&2
+  fail "zellij config fails zellij setup --check"
+fi

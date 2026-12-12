@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Quick select for tmux, after WezTerm's. Collects tokens from the visible
-# part of a pane, newest first, and copies the picked ones to the clipboard
-# and a tmux buffer.
+# Quick select for tmux and zellij, after WezTerm's. Collects tokens from
+# the visible part of a pane, newest first, and copies the picked ones to
+# the clipboard, and in tmux to a tmux buffer.
 #
-#   tmux-hints [PANE-ID]
-#   tmux-hints --preview PANE-ID TOKEN  print the picker preview for a token
+#   mux-hints [PANE-ID]
+#   mux-hints --preview PANE-ID TOKEN  print the picker preview for a token
 #
-# Without a pane id it reads the active pane, the one under the popup.
+# Without a pane id it reads the pane the picker opened over: tmux's
+# active pane, under the popup, or zellij's ZELLIJ_ORIGIN_PANE_ID.
 #
 # A token is a URL, a path with an optional :line:column, a git hash, a
 # UUID, an IP address, or a number of four or more digits.
@@ -15,6 +16,26 @@ set -euo pipefail
 # Lines the preview shows around a token: file lines above a path's line,
 # or pane lines on each side of the token.
 readonly PREVIEW_CONTEXT=5
+
+# Prints the visible part of pane $1, wrapped lines joined in tmux.
+capture() {
+  if [ -n "${ZELLIJ:-}" ]; then
+    zellij action dump-screen --pane-id "$1"
+  else
+    tmux capture-pane -p -J -t "$1"
+  fi
+}
+
+# Prints the working directory of pane $1. zellij names a terminal pane
+# terminal_<id> and lists it by the bare id.
+pane_dir() {
+  if [ -n "${ZELLIJ:-}" ]; then
+    zellij action list-panes --json --command |
+      jq -r --argjson id "${1#terminal_}" '.[] | select(.is_plugin | not) | select(.id == $id) | .pane_cwd'
+  else
+    tmux display -p -t "$1" '#{pane_current_path}'
+  fi
+}
 
 # A path that exists, relative to the pane's directory, shows the file with
 # line numbers from a few lines above its :line, which bat highlights. Any
@@ -26,7 +47,7 @@ preview_token() {
     path=${BASH_REMATCH[1]}
     line=${BASH_REMATCH[2]}
   fi
-  [[ $path == /* ]] || path=$(tmux display -p -t "$pane" '#{pane_current_path}')/$path
+  [[ $path == /* ]] || path=$(pane_dir "$pane")/$path
 
   if [ -d "$path" ]; then
     ls -la "$path"
@@ -39,7 +60,7 @@ preview_token() {
     return
   fi
 
-  tmux capture-pane -p -J -t "$pane" |
+  capture "$pane" |
     rg --color=always --no-line-number -F -C "$PREVIEW_CONTEXT" -- "$token" || true
 }
 
@@ -51,11 +72,15 @@ fi
 # Alternatives match left to right, so the longer forms come first.
 readonly TOKEN_PATTERN='(?:https?|ftp|file)://[^\s<>"`'"'"']+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:~|\.{1,2})?(?:/[\w.@+-]+)+/?(?::\d+){0,2}|[\w.-]+(?:/[\w.@+-]+)+(?::\d+){0,2}|\b[0-9a-f]{7,40}\b|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b|\b\d{4,}\b'
 
-pane=${1:-$(tmux display -p '#{pane_id}')}
+if [ -n "${ZELLIJ:-}" ]; then
+  pane=${1:-${ZELLIJ_ORIGIN_PANE_ID:?mux-hints: no pane id}}
+else
+  pane=${1:-$(tmux display -p '#{pane_id}')}
+fi
 
 # -J joins wrapped lines, so a long path stays whole. Trims punctuation that
 # ends a sentence, reverses the lines, and drops repeats.
-tokens=$(tmux capture-pane -p -J -t "$pane" |
+tokens=$(capture "$pane" |
   { rg -o --no-line-number "$TOKEN_PATTERN" || true; } |
   awk '{
     sub(/[.,;:!?)\]]+$/, "")
@@ -75,8 +100,15 @@ picked=$(printf '%s\n' "$tokens" | tv \
   --input-header 'Copy') || exit 0
 [ -n "$picked" ] || exit 0
 
-# -w also sends the buffer to the system clipboard over OSC 52.
 text=$(printf '%s\n' "$picked" | paste -sd ' ' -)
+
+# zellij passes a pane's OSC 52 write on to the terminal's clipboard.
+if [ -n "${ZELLIJ:-}" ]; then
+  printf '\e]52;c;%s\a' "$(printf '%s' "$text" | base64 | tr -d '\n')" >/dev/tty
+  exit 0
+fi
+
+# -w also sends the buffer to the system clipboard over OSC 52.
 tmux set-buffer -w -- "$text"
 # -l prints the text literally. Without it tmux expands formats in the
 # copied text: a URL fragment such as #Heading shows the hostname, and

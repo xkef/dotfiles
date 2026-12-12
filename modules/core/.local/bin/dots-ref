@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # dots-ref: keybinding and command reference. Collects the comments of
 # the form "@key <section> :: <key> :: <action>" from the WezTerm, tmux,
-# and fish configs and from the scripts in ~/.local/bin, which also print
-# their help from them. Fish functions and aliases come from their own
-# definitions. Inside tmux it lists the tmux bindings, elsewhere the
-# WezTerm ones, or tmux's on a machine without WezTerm.
+# zellij, and fish configs and from the scripts in ~/.local/bin, which also
+# print their help from them. Fish functions and aliases come from their
+# own definitions. Inside tmux or zellij it lists that multiplexer's
+# bindings, elsewhere the WezTerm ones, or tmux's on a machine without
+# WezTerm.
 #
 #   dots-ref          colored, through less
 #   dots-ref --raw    plain text
@@ -17,13 +18,14 @@ shopt -s nullglob
 sources=()
 while IFS= read -r f; do
   sources+=("$f")
-done < <(grep -lIsE '^[[:space:]]*(#|--) @key ' \
-  ~/.config/wezterm/*.lua ~/.config/tmux/conf.d/*.conf ~/.config/fish/conf.d/*.fish ~/.local/bin/*)
+done < <(grep -lIsE '^[[:space:]]*(#|--|//) @key ' \
+  ~/.config/wezterm/*.lua ~/.config/tmux/conf.d/*.conf ~/.config/zellij/*.kdl \
+  ~/.config/fish/conf.d/*.fish ~/.local/bin/*)
 
 # One "section<TAB>key<TAB>action" line per entry, in source order.
 entries=$(awk '
-/^[ \t]*(#|--) @key / {
-  sub(/^[ \t]*(#|--) @key /, "")
+/^[ \t]*(#|--|\/\/) @key / {
+  sub(/^[ \t]*(#|--|\/\/) @key /, "")
   if (split($0, f, "::") < 3) next
   for (i = 1; i <= 3; i++) gsub(/^[ \t]+|[ \t]+$/, "", f[i])
   print f[1] "\t" f[2] "\t" f[3]
@@ -46,7 +48,9 @@ entries+=$'\n'$(awk -v q="'" '
 }' ~/.config/fish/conf.d/*.fish)
 
 mux=wezterm
-if [ -n "${TMUX:-}" ] || ! grep -q $'^wezterm\t' <<<"$entries"; then
+if [ -n "${ZELLIJ:-}" ]; then
+  mux=zellij
+elif [ -n "${TMUX:-}" ] || ! grep -q $'^wezterm\t' <<<"$entries"; then
   mux=tmux
 fi
 
@@ -91,6 +95,15 @@ render() {
     section tmux-tools "tmux tools" "Ctrl-Space, then"
     section tmux-scroll "tmux scrollback and paste" "Ctrl-Space, then"
     section copy "tmux copy mode" "Ctrl-Space Enter"
+  elif [ $mux = zellij ]; then
+    section zellij zellij "Ctrl-Space, then"
+    section zellij-panes "zellij panes" "Ctrl-Space, then"
+    section zellij-float "zellij floating panes" "Ctrl-Space, then"
+    section zellij-windows "zellij tabs" "Ctrl-Space, then"
+    section zellij-sessions "zellij sessions" "Ctrl-Space, then"
+    section zellij-tools "zellij tools" "Ctrl-Space, then"
+    section zellij-scroll "zellij scrollback" "Ctrl-Space, then"
+    section scrollmode "zellij scroll mode" "Ctrl-Space Enter"
   else
     section wezterm WezTerm "Ctrl-Space, then"
   fi

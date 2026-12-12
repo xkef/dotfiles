@@ -1,0 +1,44 @@
+#!/usr/bin/env fish
+# theme hook: writes the theme "dots" to ~/.config/zellij/themes, which
+# zellij watches and reloads. The palette colors drive zellij's own bars,
+# frames, and menus, and terminal_colors the 16 ANSI colors of the
+# `zellij terminal` window. Inside another terminal, the panes keep that
+# terminal's palette. Without a zellij config the hook does nothing.
+
+set -l config_dir ~/.config/zellij
+set -q XDG_CONFIG_HOME; and set config_dir $XDG_CONFIG_HOME/zellij
+test -f $config_dir/config.kdl; or exit 0
+
+# Prints rrggbb as zellij's "#rrggbb".
+function hex -a value
+    echo "\"#$value\""
+end
+
+set -l palette
+set -l lines
+for name in black red green yellow blue magenta cyan white
+    set -l i (contains -i $name black red green yellow blue magenta cyan white)
+    set -l normal THEME_COLOR_(math $i - 1)
+    set -l bright THEME_COLOR_(math $i + 7)
+    set -a palette "    $name "(hex $$normal)
+    set -a lines "      $name "(hex $$normal) "      bright_$name "(hex $$bright)
+end
+
+# zellij reads every file in themes/ when one changes, so the file is
+# written beside the folder and moved in whole.
+mkdir -p $config_dir/themes
+set -l tmp (mktemp $config_dir/.dots.kdl.XXXXXX)
+printf '%s\n' \
+    "// Written by ~/.config/theme/hooks.d/zellij for the theme $THEME." \
+    'themes {' \
+    '  dots {' \
+    "    fg "(hex $THEME_FOREGROUND) \
+    "    bg "(hex $THEME_BACKGROUND) \
+    $palette \
+    "    orange "(hex $THEME_COLOR_11) \
+    '    terminal_colors {' \
+    $lines \
+    '    }' \
+    '  }' \
+    '}' >$tmp
+mv $tmp $config_dir/themes/dots.kdl
