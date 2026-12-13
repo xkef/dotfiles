@@ -1,0 +1,8 @@
+[package]
+name = "zellij-hints"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+zellij-tile = "=0.46.1"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
