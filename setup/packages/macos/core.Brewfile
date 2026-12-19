@@ -12,7 +12,7 @@ brew "television"           # fuzzy finder with channels
 brew "zoxide"               # cd by frecency
 brew "tmux"                 # terminal multiplexer
 brew "sesh"                 # tmux session manager
-brew "neovim", args: ["HEAD"] # text editor (nightly)
+brew "neovim"               # text editor
 brew "tree-sitter-cli"      # parser generator CLI (nvim-treesitter build)
 brew "presenterm"           # markdown-driven terminal slides
 brew "eza"                  # ls replacement
