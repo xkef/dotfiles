@@ -57,7 +57,7 @@ enabled = true
 autostart = true
 
 [threads]
-capture = true
+enabled = true
 
 [logs]
 dir = "~/.local/share/atuin/logs"
