@@ -1,0 +1,43 @@
+#!/usr/bin/env fish
+# theme hook: gives Rex.app the theme and the look of the Ghostty config
+# through ~/.config/rex/appearance.lua. The app takes the settings only
+# as actions from a connected Rex.app with Remote Control on, so the hook
+# turns Remote Control on and starts the app in the background when it
+# isn't running. Without Rex.app the hook does nothing.
+
+set -l app /Applications/Rex.app
+test -d $app; and command -q rex; or exit 0
+
+set -l domain com.superlogical.rex
+defaults write $domain rex.client.remoteControl -bool true
+
+# Prints the client ID of the connected Rex.app. A closed app leaves its
+# clients in the list as "connection lost". An app started in the
+# background is no default client, so `rex do` needs the ID.
+function _app_client
+    rex --autostart=false client ls 2>/dev/null |
+        string match -r -g '\sapp\s(?!.*connection lost).*\s(\S+)$' |
+        tail -n 1
+end
+
+set -l client (_app_client)
+if not set -q client[1]
+    open -g -j $app
+    for i in (seq 20)
+        set client (_app_client)
+        set -q client[1]; and break
+        sleep 0.5
+    end
+end
+if not set -q client[1]
+    echo "theme: Rex.app didn't connect, so Rex keeps its theme" >&2
+    exit 0
+end
+
+# Rec. 601 luma of the background, from 0 to 255.
+set -l bg (string split -n '' $THEME_BACKGROUND)
+set -l luma (math "0.299 * 0x$bg[1]$bg[2] + 0.587 * 0x$bg[3]$bg[4] + 0.114 * 0x$bg[5]$bg[6]")
+set -l scheme dark
+test $luma -gt 127; and set scheme light
+
+rex -C $client do ~/.config/rex/appearance.lua theme=$THEME_FILE scheme=$scheme

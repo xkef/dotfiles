@@ -31,7 +31,7 @@ A new machine gets the modules that fit it. Every selection needs `core`.
 | `agents`    | Claude Code and pi in a [nono](https://nono.sh) sandbox               |
 | `agentvm`   | A sandbox VM for agents with no network device, on macOS              |
 | `wezterm`   | WezTerm, on the tmux keys                                             |
-| `rex`       | Keys for the Rex beta app, on the tmux keys                           |
+| `rex`       | Rex with the tmux keys and the Ghostty look                           |
 | `helix`     | Helix with its format tools and language servers                      |
 | `zed`       | Zed                                                                   |
 | `kickstart` | kickstart.nvim, a minimal Neovim config, run as `knvim`               |
