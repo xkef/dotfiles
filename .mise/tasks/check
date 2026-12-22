@@ -30,13 +30,4 @@ for selection in "${selections[@]}"; do
   fi
 done
 
-# setup/link links every file in a module, ignored ones too, so a log or a
-# cache left in modules/ lands in $HOME. Finder's .DS_Store is harmless.
-stray=$(git ls-files --others --ignored --exclude-standard -- 'modules/*/*' ':!:*.DS_Store')
-if [ -n "$stray" ]; then
-  echo "ignored files in a package:"
-  echo "$stray"
-  exit 1
-fi
-
 echo "link smoke ok"

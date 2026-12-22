@@ -140,7 +140,9 @@ check_command() {
   done
 }
 
-flat=${COMMAND//\\/}
+# A backslash before a line break continues the command on the next line.
+flat=${COMMAND//\\$'\n'/ }
+flat=${flat//\\/}
 flat=${flat//[\"\'\[\],<>]/ }
 flat=${flat//[;&|()\`\{\}]/$'\n'}
 while read -r -a WORDS; do

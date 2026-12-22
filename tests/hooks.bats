@@ -78,6 +78,11 @@ git -c alias.p=push p
 EOF
 }
 
+@test "a push split over a line continuation is blocked" {
+  expect block / $'git \\\n  push'
+  expect block / $'jj git \\\n  push -b main'
+}
+
 @test "a session trailer in a commit message is blocked" {
   expect block / "git commit -m x --trailer '$trailer: 1'"
   expect block / "git commit -m 'x' -m '$trailer = 1'"

@@ -110,6 +110,8 @@ picked=$(printf '%s\n' "$links" | tv \
   --input-header 'Open link')
 [ -n "$picked" ] || exit 0
 
-while IFS= read -r link; do
+# The links come on descriptor 3, since nvim reads a stdin that is no
+# terminal and would take the remaining links.
+while IFS= read -r link <&3; do
   open_link "$link"
-done <<<"$picked"
+done 3<<<"$picked"

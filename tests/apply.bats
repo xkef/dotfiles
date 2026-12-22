@@ -41,6 +41,14 @@ apply() {
   [ ! -e "$state/modules" ]
 }
 
+@test "a dry run leaves the checkout alone" {
+  mkdir -p "$tmp/repo/modules/core"
+  cp -R setup "$tmp/repo/setup"
+  fish --no-config "$tmp/repo/setup/apply" --dry-run >/dev/null
+  [ ! -L "$tmp/repo/state" ]
+  [ ! -L "$tmp/repo/vm" ]
+}
+
 @test "--modules needs core and known modules" {
   run ! apply --plan --modules agents
   run ! apply --plan --modules core,nope

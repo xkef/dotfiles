@@ -21,7 +21,10 @@ readonly OS
 # Bash arithmetic evaluates its operands as expressions, so each value
 # read back must be a plain integer.
 prev_cpu='' prev_busy='' prev_total=''
-[ -f "$SMOOTH" ] && read -r prev_cpu prev_busy prev_total <"$SMOOTH"
+# read fails on an empty file, which a run that stopped mid-write leaves.
+if [ -f "$SMOOTH" ]; then
+  read -r prev_cpu prev_busy prev_total <"$SMOOTH" || :
+fi
 [[ "$prev_cpu" =~ ^[0-9]+$ ]] || prev_cpu=''
 [[ "$prev_busy" =~ ^[0-9]+$ && "$prev_total" =~ ^[0-9]+$ ]] || prev_busy='' prev_total=''
 

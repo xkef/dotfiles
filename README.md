@@ -69,7 +69,7 @@ archive without a signature from a key in `private/allowed_signers`.
 
 ## Credits
 
-Inspired by [wincent/wincent](https://github.com/wincent/wincent), with
-borrowings from [omerxx/dotfiles](https://github.com/omerxx/dotfiles),
+Inspired by [`wincent/wincent`](https://github.com/wincent/wincent), with
+borrowings from [`omerxx/dotfiles`](https://github.com/omerxx/dotfiles),
 [ThePrimeagen](https://github.com/ThePrimeagen/.dotfiles), and
 [LazyVim](https://github.com/LazyVim/LazyVim).

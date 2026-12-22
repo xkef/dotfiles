@@ -22,7 +22,7 @@ rule that you don't send code for review until you can pass a quiz about it.
 3. Ask one question at a time with AskUserQuestion. Don't reveal the correct
    option in the labels. After each answer, say whether it matched and explain
    in one or two sentences.
-4. Report the score. 4/5 or better: ready to send. Below that: list the areas
+4. Report the score. 4 of 5 or better: ready to send. Below that: list the areas
    the misses point at and suggest what to reread. Then offer to run
    `/explain-diff` on the change.
 

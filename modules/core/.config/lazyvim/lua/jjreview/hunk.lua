@@ -23,8 +23,10 @@ local function target(buf)
   end
 end
 
+-- A file the revision lacks has no lines, which differs from the one empty
+-- line of an empty buffer.
 local function text(lines)
-  return table.concat(lines, "\n") .. "\n"
+  return #lines > 0 and table.concat(lines, "\n") .. "\n" or ""
 end
 
 -- Hunks as { base_start, base_count, buf_start, buf_count } from vim.diff,
