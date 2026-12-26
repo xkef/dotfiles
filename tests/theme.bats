@@ -41,3 +41,15 @@ EOF
     [ "$(wc -w <"$tmp/hook.log")" -eq 5 ] || fail "$name palette: $(cat "$tmp/hook.log")"
   done
 }
+
+@test "the rex hook gives up on an app launch that hangs" {
+  [ -d /Applications/Rex.app ] || skip "Rex.app is not installed"
+  stub defaults 'exit 0'
+  stub rex 'exit 0'
+  stub sleep 'exit 0'
+  stub open "/bin/sleep 5; touch '$tmp/open-returned'"
+  # bats waits for every process that holds descriptor 3.
+  PATH="$tmp/bin:$PATH" run -0 modules/rex/.config/theme/hooks.d/rex 3>&-
+  assert_grep "didn't connect"
+  [ ! -e "$tmp/open-returned" ] || fail "the hook waited for open"
+}

@@ -22,7 +22,9 @@ end
 
 set -l client (_app_client)
 if not set -q client[1]
-    open -g -j $app
+    # open can block for good on a first launch, as on a CI runner, so it
+    # runs in the background and the loop below limits the wait.
+    open -g -j $app >/dev/null 2>&1 &
     for i in (seq 20)
         set client (_app_client)
         set -q client[1]; and break
